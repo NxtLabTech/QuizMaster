@@ -6,7 +6,7 @@ const optionsDiv = document.getElementById("options");
 const prevButton = document.getElementById("prev-button");
 const nextButton = document.getElementById("next-button");
 const submitButton = document.getElementById("submit-button");
-
+const questionText = document.getElementById("question-text");
 let quiz = null;
 let playerName = "";
 let currentIndex = 0;
@@ -20,16 +20,19 @@ async function loadQuiz() {
         message.textContent = "Quiz not found.";
         return;
     }
+
     quiz = await response.json();
     document.getElementById("quiz-title").textContent = quiz.title;
     document.getElementById("quiz-description").textContent = quiz.description;
     document.getElementById("quiz-category").textContent = quiz.category;
     document.getElementById("quiz-difficulty").textContent = quiz.difficulty;
     document.getElementById("quiz-question-count").textContent = quiz.question_count;
+
     if (quiz.questions.length === 0) {
         message.textContent = "This quiz has no questions yet.";
         return;
     }
+
     startForm.hidden = false;
 }
 
@@ -42,6 +45,7 @@ function showOption(question, letter) {
     radio.name = "option";
     radio.value = letter;
     radio.checked = answers[question.id] === letter;
+
     radio.addEventListener("change", function () {
         answers[question.id] = letter;
     });
@@ -54,14 +58,14 @@ function showOption(question, letter) {
     optionsDiv.appendChild(label);
 }
 
-function showQuestion() {
-
+function showQuestion(moveFocus = false) {
     const question = quiz.questions[currentIndex];
     const isLast = currentIndex === quiz.questions.length - 1;
 
     document.getElementById("progress").textContent =
         "Question " + (currentIndex + 1) + " of " + quiz.questions.length;
-    document.getElementById("question-text").textContent = question.text;
+
+    questionText.textContent = question.text;
 
     optionsDiv.innerHTML = "";
 
@@ -76,7 +80,13 @@ function showQuestion() {
     prevButton.disabled = currentIndex === 0;
     nextButton.hidden = isLast;
     submitButton.hidden = !isLast;
+
+    // Move focus only when the user navigates between questions.
+    if (moveFocus) {
+        questionText.focus();
+    }
 }
+
 let quizInProgress = false;
 
 window.addEventListener("beforeunload", (event) => {
@@ -88,6 +98,7 @@ window.addEventListener("beforeunload", (event) => {
 
 async function submitQuiz() {
     const seconds = Math.round((Date.now() - startTime) / 1000);
+
     const response = await fetch("/api/quizzes/" + quizId + "/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -97,11 +108,14 @@ async function submitQuiz() {
             time_taken_seconds: seconds,
         }),
     });
+
     const result = await response.json();
+
     if (!response.ok) {
         message.textContent = result.error;
         return;
     }
+
     result.player_name = playerName;
     sessionStorage.setItem("result", JSON.stringify(result));
     quizInProgress = false;
@@ -110,27 +124,32 @@ async function submitQuiz() {
 
 startForm.addEventListener("submit", function (event) {
     event.preventDefault();
+
     playerName = document.getElementById("player-name").value.trim();
+
     if (playerName === "") {
         message.textContent = "Please enter your name.";
         return;
     }
+
     message.textContent = "";
     startForm.hidden = true;
     questionBox.hidden = false;
     startTime = Date.now();
     quizInProgress = true;
+
+    // Initial question: do not move focus automatically.
     showQuestion();
 });
 
 prevButton.addEventListener("click", function () {
     currentIndex = currentIndex - 1;
-    showQuestion();
+    showQuestion(true);
 });
 
 nextButton.addEventListener("click", function () {
     currentIndex = currentIndex + 1;
-    showQuestion();
+    showQuestion(true);
 });
 
 submitButton.addEventListener("click", submitQuiz);
