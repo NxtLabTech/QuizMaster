@@ -25,6 +25,11 @@ def get_text(data, field):
     return value.strip()
 
 
+def get_json_object():
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else {}
+
+
 @pages.route("/")
 def index():
     return render_template("index.html")
@@ -86,7 +91,7 @@ def get_quiz(quiz_id):
 
 @api.route("/quizzes", methods=["POST"])
 def create_quiz():
-    data = request.get_json(silent=True) or {}
+    data = get_json_object()
     title = get_text(data, "title")
     difficulty = get_text(data, "difficulty") or "easy"
     if not title:
@@ -116,7 +121,7 @@ def add_question(quiz_id):
     if quiz is None:
         return error("Quiz not found", 404)
 
-    data = request.get_json(silent=True) or {}
+    data = get_json_object()
     text = get_text(data, "text")
     raw_question_type = data.get("question_type", "multiple_choice")
 
@@ -175,7 +180,7 @@ def submit_quiz(quiz_id):
     if not quiz.questions:
         return error("This quiz has no questions", 400)
 
-    data = request.get_json(silent=True) or {}
+    data = get_json_object()
     player_name = get_text(data, "player_name")
     answers = data.get("answers")
     time_taken = data.get("time_taken_seconds", 0)
