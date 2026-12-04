@@ -46,6 +46,25 @@ def test_create_quiz_empty_title(client):
     assert "error" in response.get_json()
 
 
+def test_post_endpoints_reject_non_object_json(client):
+    quiz_id = create_quiz(client)
+    add_question(client, quiz_id)
+
+    responses = [
+        client.post("/api/quizzes", json=["not", "an", "object"]),
+        client.post(
+            f"/api/quizzes/{quiz_id}/questions",
+            json=["not", "an", "object"],
+        ),
+        client.post(
+            f"/api/quizzes/{quiz_id}/submit",
+            json=["not", "an", "object"],
+        ),
+    ]
+
+    assert [response.status_code for response in responses] == [400, 400, 400]
+
+
 def test_create_quiz_wrong_difficulty(client):
     response = client.post("/api/quizzes", json={
         "title": "Maths",
