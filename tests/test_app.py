@@ -55,3 +55,26 @@ def test_load_seed_data_true_and_false():
         assert Quiz.query.count() == 0
         db.session.remove()
         db.drop_all()
+
+
+def test_seed_data_has_no_duplicate_questions():
+    app = create_app(
+        {
+            "TESTING": True,
+            "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+            "LOAD_SEED_DATA": True,
+        }
+    )
+    with app.app_context():
+        quizzes = Quiz.query.all()
+        assert len(quizzes) > 0
+        for quiz in quizzes:
+            texts = [q.text.strip().lower() for q in quiz.questions]
+            assert len(texts) == len(set(texts)), (
+                f"Duplicate questions found in quiz '{quiz.title}'"
+            )
+        science = Quiz.query.filter_by(title="Science").first()
+        assert science is not None
+        assert len(science.questions) == 16
+        db.session.remove()
+        db.drop_all()
