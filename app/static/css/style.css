@@ -202,3 +202,17 @@ td {
     margin: 16px 0 24px;
 }
 
+/* Create quiz: hide unused question option fields */
+#option-a-group,
+#option-b-group,
+#option-c-group,
+#option-d-group {
+    margin-bottom: 8px;
+}
+
+#option-a-group label,
+#option-b-group label,
+#option-c-group label,
+#option-d-group label {
+    display: block;
+}
