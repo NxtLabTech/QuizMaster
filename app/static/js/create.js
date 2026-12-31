@@ -4,6 +4,8 @@ const questionForm = document.getElementById("question-form");
 const questionCount = document.getElementById("question-count");
 const questionType = document.getElementById("question-type");
 const multipleChoiceOptions = document.getElementById("multiple-choice-options");
+const optionA = document.getElementById("option-a");
+const optionB = document.getElementById("option-b");
 const optionC = document.getElementById("option-c");
 const optionD = document.getElementById("option-d");
 const correctOption = document.getElementById("correct-option");
@@ -33,12 +35,25 @@ function updateQuestionTypeFields() {
     optionC.required = isMultipleChoice;
     optionD.required = isMultipleChoice;
 
-    if (!isMultipleChoice) {
+    if (isMultipleChoice) {
+        if (optionA.readOnly) {
+            optionA.value = "";
+            optionB.value = "";
+        }
+
+        optionA.readOnly = false;
+        optionB.readOnly = false;
+    } else {
+        optionA.value = "True";
+        optionB.value = "False";
+        optionA.readOnly = true;
+        optionB.readOnly = true;
         optionC.value = "";
         optionD.value = "";
     }
 
     correctOption.innerHTML = "";
+
     const allowedAnswers = isMultipleChoice
         ? ["A", "B", "C", "D"]
         : ["A", "B"];
