@@ -1,3 +1,4 @@
+import pytest 
 def create_quiz(client, title="Test Quiz", difficulty="easy", category="General"):
     response = client.post("/api/quizzes", json={
         "title": title,
@@ -515,3 +516,14 @@ def test_navigation_includes_history(client):
         assert response.status_code == 200
         html = response.data.decode("utf-8")
         assert 'href="/history"' in html
+
+@pytest.mark.parametrize("seconds, status", [(86400,200), (86401, 400), (10**30, 400)])
+def test_submit_time_taken_limit(client, seconds, status):
+    quiz_id = create_quiz(client)
+    add_question(client, quiz_id)
+    response = client.post(f"/api/quizzes/{quiz_id}/submit", json={
+        "player_name": "Asha",
+        "answers": {},
+        "time_taken_seconds":seconds,
+    })
+    assert response.status_code == status 

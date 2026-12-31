@@ -7,6 +7,7 @@ api = Blueprint("api", __name__, url_prefix="/api")
 pages = Blueprint("pages", __name__)
 
 DIFFICULTIES = ["easy", "medium", "hard"]
+MAX_TIME_SECOND = 24*60*60
 OPTIONS = {
     "multiple_choice": ["A", "B", "C", "D"],
     "true_false": ["A", "B"],
@@ -179,6 +180,9 @@ def submit_quiz(quiz_id):
     player_name = get_text(data, "player_name")
     answers = data.get("answers")
     time_taken = data.get("time_taken_seconds", 0)
+
+    if time_taken > MAX_TIME_SECOND:
+        return error(f"time_taken_seconds cannot exceed {MAX_TIME_SECOND}", 400)
     if not player_name:
         return error("Player name is required", 400)
     if len(player_name) > 30:
