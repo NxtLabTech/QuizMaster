@@ -16,11 +16,17 @@ const answers = {};
 async function loadQuiz() {
     const response = await fetch("/api/quizzes/" + quizId);
     if (!response.ok) {
+        document.title = "Quiz - QuizMaster";
         document.getElementById("quiz-title").textContent = "Quiz";
         message.textContent = "Quiz not found.";
         return;
     }
     quiz = await response.json();
+    const title = quiz.title || "Quiz";
+    document.title = `${title} - QuizMaster`;
+
+
+
     document.getElementById("quiz-title").textContent = quiz.title;
     document.getElementById("quiz-description").textContent = quiz.description;
     document.getElementById("quiz-category").textContent = quiz.category;
