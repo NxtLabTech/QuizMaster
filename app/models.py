@@ -7,6 +7,15 @@ def utc_now():
     return datetime.now(timezone.utc)
 
 
+def to_utc_iso(value):
+    # SQLite and MySQL return DateTime values without a timezone. Every
+    # timestamp is saved in UTC (see utc_now), so say so in the output.
+    # Without the offset, browsers read the time as local time.
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat()
+
+
 class Quiz(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(100), nullable=False)
@@ -26,7 +35,7 @@ class Quiz(db.Model):
             "category": self.category,
             "difficulty": self.difficulty,
             "question_count": len(self.questions),
-            "created_at": self.created_at.isoformat(),
+            "created_at": to_utc_iso(self.created_at),
         }
 
 
@@ -84,5 +93,5 @@ class Attempt(db.Model):
             "score": self.score,
             "total_questions": self.total_questions,
             "time_taken_seconds": self.time_taken_seconds,
-            "created_at": self.created_at.isoformat(),
+            "created_at": to_utc_iso(self.created_at),
         }
