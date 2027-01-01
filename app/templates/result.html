@@ -11,10 +11,12 @@
     <p id="result-correct"></p>
     <p id="result-wrong"></p>
     <p id="result-time"></p>
+    <p id="share-status" role="status"></p>
     <div class="buttons">
         <a id="leaderboard-link" class="button" href="#">View leaderboard</a>
         <a id="history-link" class="button" href="{{ url_for('pages.history_page') }}">My history</a>
         <a class="button" href="{{ url_for('pages.index') }}">More quizzes</a>
+        <button id="share-button" type="button">Copy my score</button>
     </div>
 </section>
 {% endblock %}
