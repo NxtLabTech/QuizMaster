@@ -256,7 +256,7 @@ def stats():
     })
 
 
-@api.route("/players/<player_name>/attempts")
+@api.route("/players/<path:player_name>/attempts")
 def player_attempts(player_name):
     name = (player_name or "").strip()
     if not name:
