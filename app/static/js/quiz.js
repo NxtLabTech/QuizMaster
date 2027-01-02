@@ -87,25 +87,36 @@ window.addEventListener("beforeunload", (event) => {
 });
 
 async function submitQuiz() {
-    const seconds = Math.round((Date.now() - startTime) / 1000);
-    const response = await fetch("/api/quizzes/" + quizId + "/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            player_name: playerName,
-            answers: answers,
-            time_taken_seconds: seconds,
-        }),
-    });
-    const result = await response.json();
-    if (!response.ok) {
-        message.textContent = result.error;
+    if (submitButton.disabled) {
         return;
     }
-    result.player_name = playerName;
-    sessionStorage.setItem("result", JSON.stringify(result));
-    quizInProgress = false;
-    window.location.href = "/result";
+    submitButton.disabled = true;
+    message.textContent = "";
+    const seconds = Math.round((Date.now() - startTime) / 1000);
+    try {
+        const response = await fetch("/api/quizzes/" + quizId + "/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                player_name: playerName,
+                answers: answers,
+                time_taken_seconds: seconds,
+            }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            message.textContent = result.error || "Failed to submit quiz. Please try again.";
+            submitButton.disabled = false;
+            return;
+        }
+        result.player_name = playerName;
+        sessionStorage.setItem("result", JSON.stringify(result));
+        quizInProgress = false;
+        window.location.href = "/result";
+    } catch (error) {
+        message.textContent = "Failed to submit quiz. Please try again.";
+        submitButton.disabled = false;
+    }
 }
 
 startForm.addEventListener("submit", function (event) {
