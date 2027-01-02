@@ -25,6 +25,28 @@ improvements waiting to be done as issues.
 - Python 3.11 or newer
 - Git
 
+## Quick start on MacOS/Linux
+
+1. Make sure Python 3.11+ and Git are installed (`python3 --version`).
+2. Clone the repo:
+
+   ```bash
+   git clone [https://github.com/NxtLabTech/QuizMaster.git](https://github.com/NxtLabTech/QuizMaster.git)
+   cd QuizMaster
+
+3. Create and activate a virtual environment
+
+python3 -m venv venv
+source venv/bin/activate
+
+4. Install the packages:
+
+pip install -r requirements.txt
+
+5. Start the app:
+
+python run.py
+
 ## Quick start on Windows
 
 1. Install Python from https://www.python.org/downloads/ and tick
