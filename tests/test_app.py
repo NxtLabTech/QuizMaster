@@ -31,6 +31,7 @@ def test_test_config_overrides_defaults():
         db.drop_all()
 
 
+
 def test_load_seed_data_true_and_false():
     seeded_app = create_app(
         {
@@ -53,5 +54,34 @@ def test_load_seed_data_true_and_false():
     )
     with unseeded_app.app_context():
         assert Quiz.query.count() == 0
+        db.session.remove()
+        db.drop_all()
+
+
+
+def test_load_seed_data_env_var_disabled(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+
+    for value in ("0", "false", "no"):
+        monkeypatch.setenv("LOAD_SEED_DATA", value)
+
+        app = create_app({"TESTING": True})
+
+        with app.app_context():
+            assert app.config["LOAD_SEED_DATA"] is False
+            assert Quiz.query.count() == 0
+            db.session.remove()
+            db.drop_all()
+
+
+def test_load_seed_data_env_var_default(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
+    monkeypatch.delenv("LOAD_SEED_DATA", raising=False)
+
+    app = create_app({"TESTING": True})
+
+    with app.app_context():
+        assert app.config["LOAD_SEED_DATA"] is True
+        assert Quiz.query.count() > 0
         db.session.remove()
         db.drop_all()

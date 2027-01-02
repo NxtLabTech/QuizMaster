@@ -21,7 +21,9 @@ def create_app(test_config=None):
     app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
         "DATABASE_URL", "sqlite:///quizmaster.db"
     )
-    app.config["LOAD_SEED_DATA"] = True
+    app.config["LOAD_SEED_DATA"] = os.environ.get(
+        "LOAD_SEED_DATA", "true"
+    ).strip().lower() not in ("0", "false", "no")
     app.config["SUBMIT_RATE_LIMIT"] = os.environ.get(
         "SUBMIT_RATE_LIMIT", "10 per minute"
     )
