@@ -1,3 +1,6 @@
+from app import db
+from app.models import Attempt
+
 def create_quiz(client, title="Test Quiz", difficulty="easy", category="General"):
     response = client.post("/api/quizzes", json={
         "title": title,
@@ -378,6 +381,101 @@ def test_submit_quiz_rate_limit(client, app):
     }
     assert response.headers["Retry-After"].isdigit()
 
+def test_submit_rate_limit_is_per_client_ip(client, app):
+    app.config["SUBMIT_RATE_LIMIT"] = "2 per minute"
+
+    quiz_id = create_quiz(client)
+    add_question(client, quiz_id)
+    question_id = client.get(
+        f"/api/quizzes/{quiz_id}"
+    ).get_json()["questions"][0]["id"]
+
+    payload = {
+        "player_name": "Asha",
+        "answers": {str(question_id): "B"},
+    }
+
+    ip_a = {"REMOTE_ADDR": "192.0.2.1"}
+    ip_b = {"REMOTE_ADDR": "192.0.2.2"}
+
+    # IP A gets two successful submissions
+    assert client.post(
+        f"/api/quizzes/{quiz_id}/submit",
+        json=payload,
+        environ_overrides=ip_a,
+    ).status_code == 200
+
+    assert client.post(
+        f"/api/quizzes/{quiz_id}/submit",
+        json=payload,
+        environ_overrides=ip_a,
+    ).status_code == 200
+
+    # IP A exceeds its rate limit
+    response_a = client.post(
+        f"/api/quizzes/{quiz_id}/submit",
+        json=payload,
+        environ_overrides=ip_a,
+    )
+    assert response_a.status_code == 429
+
+    # IP B should still be allowed
+    response_b = client.post(
+        f"/api/quizzes/{quiz_id}/submit",
+        json=payload,
+        environ_overrides=ip_b,
+    )
+    assert response_b.status_code == 200
+
+
+def test_rate_limited_request_does_not_create_attempt(client, app):
+    app.config["SUBMIT_RATE_LIMIT"] = "2 per minute"
+
+    quiz_id = create_quiz(client)
+    add_question(client, quiz_id)
+
+    question_id = client.get(
+        f"/api/quizzes/{quiz_id}"
+    ).get_json()["questions"][0]["id"]
+
+    payload = {
+        "player_name": "Asha",
+        "answers": {str(question_id): "B"},
+    }
+
+    ip = {"REMOTE_ADDR": "192.0.2.10"}
+
+    # First two submissions should succeed
+    for _ in range(2):
+        response = client.post(
+            f"/api/quizzes/{quiz_id}/submit",
+            json=payload,
+            environ_overrides=ip,
+        )
+        assert response.status_code == 200
+
+    # Check database attempts before the rejected request
+    with app.app_context():
+        attempts_before = Attempt.query.filter_by(
+            quiz_id=quiz_id
+        ).count()
+
+    # Third submission should be rejected
+    response = client.post(
+        f"/api/quizzes/{quiz_id}/submit",
+        json=payload,
+        environ_overrides=ip,
+    )
+    assert response.status_code == 429
+
+    # Database count should remain unchanged
+    with app.app_context():
+        attempts_after = Attempt.query.filter_by(
+            quiz_id=quiz_id
+        ).count()
+
+    assert attempts_after == attempts_before
+    assert attempts_after == 2
 
 def test_leaderboard_is_sorted_and_limited(client):
     quiz_id = create_quiz(client)
