@@ -1,3 +1,6 @@
+from urllib.parse import quote
+
+
 def create_quiz(client, title="Test Quiz", difficulty="easy", category="General"):
     response = client.post("/api/quizzes", json={
         "title": title,
@@ -479,6 +482,34 @@ def test_player_attempts_spaces_handling(client):
     response_trimmed = client.get("/api/players/%20Charlie%20Brown%20/attempts")
     assert response_trimmed.status_code == 200
     assert len(response_trimmed.get_json()) == 1
+
+
+def test_player_attempts_special_characters_encoded(client):
+    quiz_id = create_quiz(client, title="Encoding Test")
+    add_question(client, quiz_id, "B")
+    q_id = client.get(f"/api/quizzes/{quiz_id}").get_json()["questions"][0]["id"]
+
+    names = ["A/B", "A//B", "A?B", "A#B", "A%B", "A+B", "a&b", "René"]
+    for name in names:
+        submit = client.post(f"/api/quizzes/{quiz_id}/submit", json={
+            "player_name": name,
+            "answers": {str(q_id): "B"},
+        })
+        assert submit.status_code == 200
+
+    for name in names:
+        encoded = quote(name, safe="")
+        response = client.get(f"/api/players/{encoded}/attempts")
+        assert response.status_code == 200, f"Failed for {name!r}"
+        attempts = response.get_json()
+        assert len(attempts) == 1
+        assert attempts[0]["player_name"] == name
+
+    # Case-insensitive lookup still works with encoded slash
+    lower_slash = client.get("/api/players/a%2Fb/attempts")
+    assert lower_slash.status_code == 200
+    assert len(lower_slash.get_json()) == 1
+    assert lower_slash.get_json()[0]["player_name"] == "A/B"
 
 
 def test_player_attempts_isolation(client):
